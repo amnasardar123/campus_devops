@@ -116,8 +116,10 @@ jobs:
 
           TOKEN=$(echo "$RESPONSE" | jq -r '.value')
 
-          python -c '
-          import os, json, base64
+          TOKEN="$TOKEN" python - <<'PY'
+          import os
+          import json
+          import base64
 
           token = os.environ["TOKEN"]
           payload = token.split(".")[1]
@@ -131,9 +133,7 @@ jobs:
           print("Subject:", claims.get("sub"))
           print("Audience:", claims.get("aud"))
           print("Ref:", claims.get("ref"))
-          ' 
-        env:
-          TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+          PY
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
