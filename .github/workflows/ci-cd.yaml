@@ -8,6 +8,7 @@ name: Build, Scan and Deploy to AWS EKS
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   lint:
@@ -90,6 +91,7 @@ jobs:
             uzairkhan78/devops_project:v2
             uzairkhan78/devops_project:${{ github.sha }}
 
+  
   deploy:
     name: Deploy to AWS EKS
     needs: build
@@ -117,8 +119,6 @@ jobs:
           aws eks update-kubeconfig \
             --name cloudspark-cluster \
             --region us-east-1
-      - name: Verify AWS Identity
-        run: aws sts get-caller-identity
 
       - name: Deploy Application
         run: |
@@ -131,3 +131,4 @@ jobs:
           kubectl rollout status deployment/student-system \
             -n production \
             --timeout=180s
+
