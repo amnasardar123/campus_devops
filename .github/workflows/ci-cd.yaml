@@ -98,3 +98,44 @@ jobs:
           tags: |
             uzairkhan78/devops_project:v2
             uzairkhan78/devops_project:${{ github.sha }}
+
+ deploy:
+    name: Deploy to AWS EKS
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::830373723757:role/GitHubActions-CICD-Role
+          aws-region: us-east-1
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Update EKS Kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --name cloudspark-cluster \
+            --region us-east-1
+
+      - name: Deploy Application
+        run: |
+          kubectl apply -f student-system.yaml
+
+          kubectl set image deployment/student-system \
+            student-system=uzairkhan78/devops_project:${{ github.sha }} \
+            -n production
+
+          kubectl rollout status deployment/student-system \
+            -n production \
+            --timeout=180s
+EOF
