@@ -1,8 +1,7 @@
-
 cat > .github/workflows/ci-cd.yaml <<'EOF'
 name: Build, Scan and Deploy to AWS EKS
 
-on:
+'on':
   push:
     branches:
       - main
