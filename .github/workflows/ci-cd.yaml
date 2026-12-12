@@ -1,3 +1,4 @@
+
   deploy:
     name: Deploy to AWS EKS
     needs: build
@@ -26,14 +27,34 @@
             --name cloudspark-cluster \
             --region us-east-1
 
-      - name: Deploy Application
+      - name: Create Namespace
         run: |
-          kubectl apply -f kubernetes/student-system/ -n production
+          kubectl create namespace desc-sys \
+            --dry-run=client -o yaml | kubectl apply -f -
 
-          kubectl set image deployment/student-system \
-            student-system=uzairkhan78/devops_project:${{ github.sha }} \
-            -n production
+      - name: Deploy Applications
+        run: |
+          kubectl apply -f k3s/all_apps.yaml
 
-          kubectl rollout status deployment/student-system \
-            -n production \
-            --timeout=180s
+      - name: Update Application Images
+        run: |
+          IMAGE=uzairkhan78/devops_project:${{ github.sha }}
+
+          kubectl set image deployment/app1-deployment app1=$IMAGE -n desc-sys
+          kubectl set image deployment/app2-deployment app2=$IMAGE -n desc-sys
+          kubectl set image deployment/app3-deployment app3=$IMAGE -n desc-sys
+          kubectl set image deployment/app4-deployment app4=$IMAGE -n desc-sys
+
+      - name: Verify Deployments
+        run: |
+          kubectl rollout status deployment/app1-deployment -n desc-sys --timeout=180s
+          kubectl rollout status deployment/app2-deployment -n desc-sys --timeout=180s
+          kubectl rollout status deployment/app3-deployment -n desc-sys --timeout=180s
+          kubectl rollout status deployment/app4-deployment -n desc-sys --timeout=180s
+
+      - name: Show Kubernetes Resources
+        run: |
+          kubectl get deployments -n desc-sys
+          kubectl get pods -n desc-sys
+          kubectl get services -n desc-sys
+
