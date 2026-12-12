@@ -1,4 +1,6 @@
-name: Build, Scan and Push Docker Image
+
+cat > .github/workflows/ci-cd.yaml <<'EOF'
+name: Build, Scan and Deploy to AWS EKS
 
 on:
   push:
@@ -79,14 +81,6 @@ jobs:
           timeout: 15m
           skip-version-check: true
 
-      - name: Upload Trivy Results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: trivy-results
-          path: trivy-results.txt
-          if-no-files-found: ignore
-
       - name: Push Docker Image
         uses: docker/build-push-action@v6
         with:
@@ -98,7 +92,8 @@ jobs:
           tags: |
             uzairkhan78/devops_project:v2
             uzairkhan78/devops_project:${{ github.sha }}
- deploy:
+
+  deploy:
     name: Deploy to AWS EKS
     needs: build
     runs-on: ubuntu-latest
@@ -138,3 +133,4 @@ jobs:
             -n production \
             --timeout=180s
 EOF
+
