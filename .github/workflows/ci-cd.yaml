@@ -98,7 +98,6 @@ jobs:
           tags: |
             uzairkhan78/devops_project:v2
             uzairkhan78/devops_project:${{ github.sha }}
-
  deploy:
     name: Deploy to AWS EKS
     needs: build
