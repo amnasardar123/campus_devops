@@ -1,5 +1,4 @@
-
-name: Build, Scan and Deploy to AWS EKS
+name: Build, Scan and Deploy Student System to AWS EKS
 
 'on':
   push:
@@ -29,7 +28,7 @@ jobs:
         run: pip install ruff
 
       - name: Run Python Lint
-        run: ruff check app1.py app2.py app3.py app4.py
+        run: ruff check .
 
   build:
     name: Build and Trivy Scan
@@ -59,18 +58,8 @@ jobs:
           no-cache: true
           tags: devops_project:scan
 
-      - name: Verify Updated OS Packages
-        run: |
-          docker run --rm devops_project:scan \
-            dpkg-query -W libc-bin libc6 libssl3t64 libzstd1 openssl
-
       - name: Trivy Vulnerability Scan
         uses: aquasecurity/trivy-action@v0.36.0
-        env:
-          TRIVY_DEBUG: "true"
-          TRIVY_SKIP_VERSION_CHECK: "true"
-          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2,ghcr.io/aquasecurity/trivy-db:2
-          TRIVY_JAVA_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-java-db:1,ghcr.io/aquasecurity/trivy-java-db:1
         with:
           image-ref: devops_project:scan
           format: table
@@ -93,7 +82,7 @@ jobs:
             uzairkhan78/devops_project:${{ github.sha }}
 
   deploy:
-    name: Deploy to AWS EKS
+    name: Deploy Student System to AWS EKS
     needs: build
     runs-on: ubuntu-latest
 
@@ -104,36 +93,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
-      - name: Debug GitHub OIDC Claims
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          RESPONSE=$(curl -fsS \
-            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com")
-
-          TOKEN=$(echo "$RESPONSE" | jq -r '.value')
-
-          TOKEN="$TOKEN" python - <<'PY'
-          import os
-          import json
-          import base64
-
-          token = os.environ["TOKEN"]
-          payload = token.split(".")[1]
-          payload += "=" * (-len(payload) % 4)
-
-          claims = json.loads(
-              base64.urlsafe_b64decode(payload)
-          )
-
-          print("Repository:", claims.get("repository"))
-          print("Subject:", claims.get("sub"))
-          print("Audience:", claims.get("aud"))
-          print("Ref:", claims.get("ref"))
-          PY
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -149,20 +108,28 @@ jobs:
           aws eks update-kubeconfig \
             --name cloudspark-cluster \
             --region us-east-1
-      - name: Debug OIDC claims
-        run: |
-          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
-          echo "$TOKEN" | cut -d. -f2 | base64 -d 2>/dev/null | jq '{sub, aud, repository, ref, event_name}'
 
-      - name: Deploy Application
+      - name: Create Namespace
         run: |
-          kubectl apply -f student-system.yaml
+          kubectl create namespace staging \
+            --dry-run=client -o yaml | kubectl apply -f -
 
+      - name: Deploy Student System
+        run: |
+          kubectl apply -f kubernetes/student-system/deployment.yaml
+
+      - name: Update Student System Image
+        run: |
           kubectl set image deployment/student-system \
             student-system=uzairkhan78/devops_project:${{ github.sha }} \
-            -n production
+            -n staging
 
+      - name: Verify Student System
+        run: |
           kubectl rollout status deployment/student-system \
-            -n production \
+            -n staging \
             --timeout=180s
+
+          kubectl get deployments -n staging
+          kubectl get pods -n staging
+          kubectl get services -n staging
