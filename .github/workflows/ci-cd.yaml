@@ -131,7 +131,3 @@ jobs:
           kubectl rollout status deployment/student-system \
             -n staging \
             --timeout=180s
-
-          kubectl get deployments -n staging
-          kubectl get pods -n staging
-          kubectl get services -n staging
