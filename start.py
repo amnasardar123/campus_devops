@@ -13,14 +13,18 @@ processes = []
 
 try:
     for app, port in apps:
-        process = subprocess.Popen([
-            sys.executable,
-            "-m", "flask",
-            "--app", app,
-            "run",
-            "--host=0.0.0.0",
-            f"--port={port}"
-        ])
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "flask",
+                "--app",
+                app,
+                "run",
+                "--host=0.0.0.0",
+                f"--port={port}",
+            ]
+        )
 
         processes.append(process)
         print(f"Started {app} on port {port}", flush=True)
@@ -28,9 +32,7 @@ try:
     while True:
         for process in processes:
             if process.poll() is not None:
-                raise RuntimeError(
-                    f"Application exited with code {process.returncode}"
-                )
+                raise RuntimeError(f"Application exited with code {process.returncode}")
 
         time.sleep(2)
 

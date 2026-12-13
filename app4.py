@@ -1,4 +1,3 @@
-
 import os
 
 import boto3
@@ -29,6 +28,7 @@ HTML = """
 {% endfor %}
 """
 
+
 @app.route("/", methods=["GET", "POST"])
 def home():
     if request.method == "POST":
@@ -37,22 +37,15 @@ def home():
         if uploaded_file and uploaded_file.filename:
             filename = secure_filename(uploaded_file.filename)
 
-            s3.upload_fileobj(
-                uploaded_file,
-                BUCKET,
-                filename
-            )
+            s3.upload_fileobj(uploaded_file, BUCKET, filename)
 
         return redirect("/")
 
     response = s3.list_objects_v2(Bucket=BUCKET)
-    files = [
-        obj["Key"] for obj in response.get("Contents", [])
-    ]
+    files = [obj["Key"] for obj in response.get("Contents", [])]
 
     return render_template_string(HTML, files=files)
 
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5004, debug=False)
-

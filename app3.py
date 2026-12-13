@@ -1,4 +1,3 @@
-
 import os
 
 import pymysql
@@ -26,6 +25,5 @@ def get_db_connection():
         database=DB_NAME,
         ssl={"ssl": True},
         connect_timeout=10,
-        cursorclass=pymysql.cursors.DictCursor
+        cursorclass=pymysql.cursors.DictCursor,
     )
-
