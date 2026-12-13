@@ -1,3 +1,4 @@
+cat > .github/workflows/ci-cd.yaml <<'EOF'
 name: Build, Scan and Deploy Student System to AWS EKS
 
 'on':
@@ -28,7 +29,10 @@ jobs:
         run: pip install ruff
 
       - name: Run Python Lint
-        run: ruff check .
+        run: ruff check . --output-format=github
+
+      - name: Check Python Formatting
+        run: ruff format --check .
 
   build:
     name: Build and Trivy Scan
@@ -133,3 +137,4 @@ jobs:
           kubectl get deployments -n staging
           kubectl get pods -n staging
           kubectl get services -n staging
+EOF
