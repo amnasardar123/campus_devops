@@ -1,7 +1,6 @@
-cat > .github/workflows/ci-cd.yaml <<'EOF'
 name: Build, Scan and Deploy Student System to AWS EKS
 
-'on':
+on:
   push:
     branches:
       - main
@@ -119,8 +118,7 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy Student System
-        run: |
-          kubectl apply -f kubernetes/student-system/deployment.yaml
+        run: kubectl apply -f kubernetes/student-system/deployment.yaml
 
       - name: Update Student System Image
         run: |
@@ -137,4 +135,3 @@ jobs:
           kubectl get deployments -n staging
           kubectl get pods -n staging
           kubectl get services -n staging
-EOF
